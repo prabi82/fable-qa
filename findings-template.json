@@ -1,0 +1,42 @@
+{
+  "project": "",
+  "reviewer": "fable-qa",
+  "date": "",
+  "environment": "",
+  "summary": {
+    "reviewed": 0,
+    "pass": 0,
+    "fail": 0,
+    "blocked": 0,
+    "releaseRecommendation": "N-A"
+  },
+  "tasks": [
+    {
+      "id": "QA-001",
+      "title": "",
+      "owningAgent": "",
+      "sourceOfTruth": "",
+      "acceptanceCriteria": [],
+      "checksRun": [],
+      "evidence": [],
+      "verdict": "PASS | FAIL | BLOCKED",
+      "defect": null,
+      "returnTo": null,
+      "severity": null
+    }
+  ],
+  "openFindings": [],
+  "projectGate": {
+    "applicable": false,
+    "phases": [
+      { "phase": "design", "deliverable": "BRIEF + output", "verdict": "" },
+      { "phase": "build", "deliverable": "app / staging", "verdict": "" },
+      { "phase": "seo", "deliverable": "ACTION-PLAN", "verdict": "" },
+      { "phase": "security", "deliverable": "SECURITY-AUDIT", "verdict": "" },
+      { "phase": "pentest", "deliverable": "PENTEST-REPORT retest", "verdict": "" },
+      { "phase": "tests", "deliverable": "suite green", "verdict": "" }
+    ],
+    "overallVerdict": "",
+    "rationale": ""
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.DS_Store
+QA-REPORT.md
+QA-FINDINGS.json
+qa-evidence/
+.venv/
+__pycache__/

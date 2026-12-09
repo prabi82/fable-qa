@@ -72,7 +72,7 @@ const readSafe = (p) => {
 
 // --- Detect stack + test tooling ------------------------------------------
 const manifests = acc.files.filter((f) =>
-  /(?:^|\/)(package\.json|composer\.json|requirements\.txt|pyproject\.toml|go\.mod|pom\.xml|Gemfile|phpunit\.xml(\.dist)?|pytest\.ini|jest\.config\.[jt]s|vitest\.config\.[jt]s)$/.test(
+  /(?:^|\/)(package\.json|composer\.json|requirements\.txt|pyproject\.toml|go\.mod|pom\.xml|Gemfile|phpunit\.xml(\.dist)?|pytest\.ini|jest\.config\.[jt]s|vitest\.config\.[jt]s|playwright\.config\.[jt]s|cypress\.config\.[jt]s)$/.test(
     rel(f)
   )
 );
@@ -87,10 +87,39 @@ const detect = {
   phpunit: has((f) => /phpunit\.xml(\.dist)?$/.test(rel(f))),
   jest: has((f) => /jest\.config\./.test(rel(f))),
   vitest: has((f) => /vitest\.config\./.test(rel(f))),
+  playwright: has((f) => /playwright\.config\./.test(rel(f))),
+  cypress: has((f) => /cypress\.config\./.test(rel(f))),
   pytest:
     has((f) => /pytest\.ini$/.test(rel(f))) ||
     has((f) => rel(f).startsWith("tests/") && basename(f).startsWith("test_")),
 };
+
+let pkg = {};
+const pkgPathEarly = acc.files.find((f) => rel(f) === "package.json");
+if (pkgPathEarly) {
+  try {
+    pkg = JSON.parse(readSafe(pkgPathEarly));
+  } catch {
+    pkg = {};
+  }
+}
+const pkgDeps = { ...pkg.dependencies, ...pkg.devDependencies };
+if (!detect.playwright && pkgDeps["@playwright/test"]) detect.playwright = true;
+if (!detect.cypress && pkgDeps.cypress) detect.cypress = true;
+
+const nodeTestFile = acc.files.find((f) => {
+  const r = rel(f).toLowerCase();
+  if (!/\.(m?[jt]s|cjs|mts)$/.test(r)) return false;
+  const body = readSafe(f).slice(0, 4096);
+  return /from\s+['"]node:test['"]|require\s*\(\s*['"]node:test['"]\s*\)/.test(body);
+});
+const detectNodeTest =
+  Boolean(nodeTestFile) ||
+  Boolean(
+    pkg.scripts &&
+      Object.values(pkg.scripts).some((s) => typeof s === "string" && /--test\b/.test(s))
+  );
+if (detectNodeTest) detect.nodeTest = true;
 
 // Test files present
 const testFiles = acc.files.filter((f) => {
@@ -106,21 +135,43 @@ const testFiles = acc.files.filter((f) => {
 
 // Suggested test command
 let testCommand = null;
-const pkgPath = acc.files.find((f) => rel(f) === "package.json");
-if (pkgPath) {
-  const pkg = (() => {
-    try {
-      return JSON.parse(readSafe(pkgPath));
-    } catch {
-      return {};
-    }
-  })();
-  if (pkg.scripts && pkg.scripts.test) testCommand = "npm test";
+const scripts = pkg.scripts || {};
+
+function scriptCommand(name, fallback) {
+  if (scripts[name]) return `npm run ${name}`;
+  return fallback;
 }
+
+if (scripts.test) testCommand = "npm test";
 if (!testCommand && detect.phpunit) testCommand = "vendor/bin/phpunit";
 if (!testCommand && detect.pytest) testCommand = "pytest";
 if (!testCommand && detect.vitest) testCommand = "npx vitest run";
 if (!testCommand && detect.jest) testCommand = "npx jest";
+if (!testCommand && detect.playwright)
+  testCommand = scriptCommand("test:e2e", scriptCommand("test:playwright", "npx playwright test"));
+if (!testCommand && detect.cypress)
+  testCommand = scriptCommand("test:e2e", scriptCommand("cypress:run", "npx cypress run"));
+if (!testCommand && detectNodeTest) testCommand = scriptCommand("test", "node --test");
+
+const additionalTestCommands = [];
+const addIfDistinct = (label, command) => {
+  if (!command || command === testCommand) return;
+  if (additionalTestCommands.some((e) => e.command === command)) return;
+  additionalTestCommands.push({ label, command });
+};
+
+if (detect.playwright) {
+  addIfDistinct(
+    "playwright-e2e",
+    scriptCommand("test:e2e", scriptCommand("test:playwright", "npx playwright test"))
+  );
+}
+if (detect.cypress) {
+  addIfDistinct("cypress-e2e", scriptCommand("test:e2e", scriptCommand("cypress:run", "npx cypress run")));
+}
+if (detectNodeTest) {
+  addIfDistinct("node-test", scriptCommand("test", "node --test"));
+}
 
 // --- Deliverables from upstream fable agents ------------------------------
 const expectedDeliverables = [
@@ -155,6 +206,8 @@ const report = {
   testFiles: testFiles.map(rel),
   testFileCount: testFiles.length,
   suggestedTestCommand: testCommand,
+  additionalTestCommands,
+  nodeTestRunner: detectNodeTest,
   deliverables,
   flags,
 };
@@ -173,6 +226,12 @@ line(`Files scanned:   ${report.scannedFiles}`);
 line(`Stack detected:  ${report.stack.join(", ") || "unknown"}`);
 line(`Test files:      ${report.testFileCount}`);
 line(`Test command:    ${report.suggestedTestCommand || "none detected"}`);
+if (report.additionalTestCommands.length) {
+  line("Also run:");
+  for (const extra of report.additionalTestCommands) {
+    line(`  ${extra.label.padEnd(16)} ${extra.command}`);
+  }
+}
 line();
 line("Upstream deliverables:");
 for (const d of deliverables) {

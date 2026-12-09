@@ -46,7 +46,7 @@ Load reference files on demand — do not read them all up front.
 |------|--------------|
 | `references/acceptance-criteria.md` | Phase 1 — derive the source of truth to verify against |
 | `references/verification-matrix.md` | Phase 3 — per-agent verification steps + evidence type |
-| `references/test-execution.md` | Phase 2 — detect + run test suites (PHPUnit, Jest, Vitest, pytest) |
+| `references/test-execution.md` | Phase 2 — detect + run test suites (PHPUnit, Jest, Vitest, Playwright, Cypress, pytest) |
 | `references/phase-gates.md` | Phase 5 — full-project production sign-off (multi-phase) |
 | `references/report-template.md` | Phase 4 — QA-REPORT.md format |
 | `references/prompts.md` | When invoking this skill |
@@ -77,7 +77,7 @@ it had promised. If criteria are missing entirely, mark the task **BLOCKED** and
 
 Follow `references/test-execution.md`:
 
-1. Run the detected test command (`vendor/bin/phpunit`, `npm test`, `pytest`, `npx vitest run`).
+1. Run the detected test command(s) from `verify.mjs` (primary plus any **Also run** E2E harness).
 2. Record pass/fail counts and any errors verbatim.
 3. If no tests exist for code that needs them, that is a **finding** (missing coverage), not a PASS.
 4. Never edit code to make a test pass — that defect belongs to the owning agent.

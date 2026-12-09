@@ -13,10 +13,26 @@ Confirm before running:
 | Node (npm script) | `package.json` → `scripts.test` | `npm test` |
 | Jest | `jest.config.*` | `npx jest` |
 | Vitest | `vitest.config.*` | `npx vitest run` |
+| Playwright | `playwright.config.*` / `@playwright/test` | `npm run test:e2e` or `npx playwright test` |
+| Cypress | `cypress.config.*` / `cypress` dep | `npm run test:e2e` or `npx cypress run` |
+| Node test runner | `node:test` imports / `node --test` script | `node --test` (or project's `npm test`) |
 | PHP / PHPUnit | `phpunit.xml` / `phpunit.xml.dist` | `vendor/bin/phpunit` |
 | PHP (no Composer) | `phpunit.phar` present | `php phpunit.phar` |
 | Python / pytest | `pytest.ini` / `pyproject.toml` / `tests/test_*.py` | `pytest` |
 | Go | `go.mod` + `_test.go` | `go test ./...` |
+
+When `verify.mjs` lists **Also run** commands, execute each distinct harness (unit vs E2E) and
+record every run in the report. A green unit suite does not excuse a red or skipped E2E suite when
+the task's criteria cover browser behavior.
+
+## Browser E2E and accessibility
+
+- Run the project's Playwright or Cypress suite when acceptance criteria include UI flows,
+  regression protection, or explicit E2E requirements.
+- Playwright **removed** `Page#accessibility` in v1.57 — do not expect or author tests that call
+  it. For automated accessibility checks, run the project's **`@axe-core/playwright`** (or
+  equivalent) suite when criteria mention WCAG/a11y; automated axe scans do not replace manual
+  keyboard or screen-reader verification.
 
 ## Record results as evidence
 

@@ -33,6 +33,19 @@ the task's criteria cover browser behavior.
   it. For automated accessibility checks, run the project's **`@axe-core/playwright`** (or
   equivalent) suite when criteria mention WCAG/a11y; automated axe scans do not replace manual
   keyboard or screen-reader verification.
+- When criteria cite **WCAG 2.2 AA** (or EN 301 549), confirm the axe run tags include the
+  cumulative set `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and **`wcag22aa`** — not
+  `wcag22aa` alone (that tag only enables the `target-size` rule). Most other WCAG 2.2 AA
+  success criteria still need manual checks (focus obscured, drag alternatives, cognitive).
+  Scan interactive states too (open menus/dialogs, surfaced validation errors) — not only the
+  initial page load.
+- If a11y tests fail immediately after a **dependency bump** (not a code change), check
+  `package-lock.json` / `pnpm-lock.yaml` for newer **axe-core 4.14+** (`label-content-name-mismatch`
+  enabled by default) or **Playwright 1.65+** (accessible-name / aria-snapshot output changes;
+  **1.66+** adds `[required]` in aria snapshots). Fail the deliverable only when the product
+  violates criteria; otherwise record harness drift and return to the owning agent to refresh
+  expectations. Playwright: https://playwright.dev/docs/release-notes — axe rules:
+  https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md
 
 ## Record results as evidence
 

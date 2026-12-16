@@ -39,12 +39,15 @@ the task's criteria cover browser behavior.
   success criteria still need manual checks (focus obscured, drag alternatives, cognitive).
   Scan interactive states too (open menus/dialogs, surfaced validation errors) — not only the
   initial page load.
-- If a11y tests fail immediately after a **dependency bump** (not a code change), check
+- If E2E or a11y tests fail immediately after a **dependency bump** (not a code change), check
   `package-lock.json` / `pnpm-lock.yaml` for newer **axe-core 4.14+** (`label-content-name-mismatch`
-  enabled by default) or **Playwright 1.65+** (accessible-name / aria-snapshot output changes;
-  **1.66+** adds `[required]` in aria snapshots). Fail the deliverable only when the product
-  violates criteria; otherwise record harness drift and return to the owning agent to refresh
-  expectations. Playwright: https://playwright.dev/docs/release-notes — axe rules:
+  enabled by default), **Playwright 1.65+** (accessible-name / aria-snapshot output changes;
+  **1.66+** adds `[required]` in aria snapshots and waits on async `waitForFunction` predicates), or
+  **Cypress 16.6+** (a configured `testTimeout` fails slow hooks/tests with a named limit instead of
+  hanging). Fail the deliverable only when the product violates criteria; otherwise record harness
+  drift and return to the owning agent to refresh expectations. Playwright:
+  https://playwright.dev/docs/release-notes — Cypress:
+  https://docs.cypress.io/app/references/changelog — axe rules:
   https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md
 
 ## Record results as evidence
@@ -76,6 +79,10 @@ For work that fixed a security/pentest finding, prefer a test that **encodes the
 - CSRF: state-changing request without a valid token is rejected
 
 If such a test is absent, the fix is unverified by automation — reproduce it manually and say so.
+- When criteria or `SECURITY-AUDIT.md` require the **December 2026 Next.js** security release,
+  confirm `next` is **≥16.5.2** or **≥15.5.31** in the lockfile. Next.js 14.x has no patch — treat
+  as an open finding until the app upgrades to a supported major. Evidence: lockfile entry or
+  `npm ls next`.
 
 ## Environment problems → BLOCKED, not PASS
 

@@ -49,6 +49,12 @@ the task's criteria cover browser behavior.
   https://playwright.dev/docs/release-notes — Cypress:
   https://docs.cypress.io/app/references/changelog — axe rules:
   https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md
+- **Cypress 16.7+** — `cypress run` supports native parallel execution (`--workers <n>`) and CI
+  sharding (`--shard <i/n>`) without Cypress Cloud. `setupNodeEvents` receives
+  `config.workerIndex`; spawned workers also get `CYPRESS_WORKER_INDEX`. When E2E fails only
+  under `--workers` or `--shard` runs, check for shared-state / database-isolation harness issues
+  keyed on `workerIndex` before FAILing the product. Changelog:
+  https://docs.cypress.io/app/references/changelog#16-7-0
 
 ## Record results as evidence
 
